@@ -407,6 +407,43 @@ const friend=k=>{ME.visible=cut>0;const u=clamp((k-18)/2);ME.position.set(mix(1.
  for(const d of[-1,1])for(let k=0;k<6;k++)put(ball(.13-k*.006),hair,d*(.3+(k%2)*.035),2.3-k*.17,-.07,P);
  put(new THREE.TorusGeometry(.085,.015,6,16,Math.PI),0x9d2b45,0,2.17,.32,P).rotation.z=Math.PI;
  for(const d of[-1,1])put(ball(.03),0xf2d06b,d*.33,2.17,.04,P)}
+// Lake finale: lights rise from the water and form a portrait.
+function lakeShow(img){
+ const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:5';document.body.appendChild(cv);
+ const W=cv.width=Math.min(1280,innerWidth*1.5)|0,H=cv.height=W*innerHeight/innerWidth|0,g=cv.getContext('2d'),Y=H*.62|0,r=Math.random;
+ const top=document.createElement('canvas');top.width=W;top.height=Y;const u=top.getContext('2d');
+ const dot=(c,x,y,a,b,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()};
+ // still scenery, drawn once
+ const bg=document.createElement('canvas');bg.width=W;bg.height=Y;const s=bg.getContext('2d');
+ let gr=s.createLinearGradient(0,0,0,Y);['#35245f','#8a4a86','#e8798a','#ffc46b'].forEach((c,i)=>gr.addColorStop(i/3,c));s.fillStyle=gr;s.fillRect(0,0,W,Y);
+ dot(s,W/2,Y,H*.09,H*.09,'#fff1b8');
+ [['#7a4a7e',.55],['#4c2d5c',.35]].forEach(([c,h],n)=>{s.fillStyle=c;s.beginPath();s.moveTo(0,Y);for(let i=0;i<=12;i++){const x=W*i/12;s.lineTo(x,Y-Y*h*(.25+Math.abs(i-6)/8)*(.8+((i+n)%2)*.3))}s.lineTo(W,Y);s.fill()});
+ for(const side of[0,1])for(let t=0;t<6;t++){const x=side?W-t*W*.06:t*W*.06,y=Y-H*(.14-t*.012);s.fillStyle='#3a1f30';s.fillRect(x-3,y,6,Y-y);for(let i=0;i<90;i++)dot(s,x+(r()-.5)*H*.2,y+(r()-.5)*H*.13,H*.008,H*.008,['#ffc1d6','#f08fb4','#d96a9c'][i%3])}
+ // portrait and its particle targets
+ const ph=Math.min(Y*.92,W*1.1)|0,pw=ph*.8|0,face=document.createElement('canvas');face.width=pw;face.height=ph;const f=face.getContext('2d');
+ if(img){const k=Math.max(pw/img.width,ph/img.height);f.drawImage(img,(pw-img.width*k)/2,(ph-img.height*k)*.15,img.width*k,img.height*k)}
+ else{f.textAlign='center';f.fillStyle='#ff9fbd';f.font=ph*.8+'px serif';f.fillText('♥',pw/2,ph*.75);f.fillStyle='#fff';f.font='bold '+ph*.13+'px serif';f.fillText('For You',pw/2,ph*.48)}
+ f.globalCompositeOperation='destination-in';f.translate(pw/2,ph/2);f.scale(pw/2,ph/2);gr=f.createRadialGradient(0,0,.55,0,0,1);gr.addColorStop(0,'#000');gr.addColorStop(1,'#0000');f.fillStyle=gr;f.fillRect(-1,-1,2,2);
+ const d=f.getImageData(0,0,pw,ph).data,parts=[],step=Math.max(3,Math.sqrt(pw*ph/5000)|0);
+ for(let y=0;y<ph;y+=step)for(let x=0;x<pw;x+=step){const i=(y*pw+x)*4;if(d[i+3]>90)parts.push({x:(W-pw)/2+x,y:Y*.04+y,sx:W/2+(r()-.5)*W*.25,sy:Y+r()*(H-Y),d:r()*2,c:`rgb(${d[i]},${d[i+1]},${d[i+2]})`})}
+ const lamps=[...Array(36)].map(()=>({x:r()*W,y:r(),v:.02+r()*.04,s:H*(.008+r()*.016)}));
+ const lotus=[...Array(16)].map((_,i)=>({x:i%2?r()*W*.32:W-r()*W*.32,y:Y+H*.04+r()*(H-Y)*.9}));
+ const t0=performance.now(); function frame(now){
+  if(!cv.isConnected)return;const t=Math.max(0,(now-t0)/1000),solid=Math.max(0,Math.min(1,(t-6)/2));
+  u.drawImage(bg,0,0);
+  if(t<8){u.globalAlpha=1-solid;for(const p of parts){let k=Math.max(0,Math.min(1,(t-1-p.d)/3));k=k*k*(3-2*k);u.fillStyle=k<.6?'#ffe2a0':p.c;u.fillRect(p.sx+(p.x-p.sx)*k+Math.sin(t*3+p.d*9)*(1-k)*12,p.sy+(p.y-p.sy)*k,step*.8,step*.8)}u.globalAlpha=1}
+  if(solid){u.globalAlpha=solid;u.drawImage(face,(W-pw)/2,Y*.04);u.globalAlpha=1}
+  g.drawImage(top,0,0);
+  // rippled reflection
+  for(let y=0;y<H-Y;y+=3)g.drawImage(top,0,Math.max(0,Y-y*(Y/(H-Y))-3),W,3,Math.sin(y*.12+t*2)*(1+y*.02),Y+y,W,3);
+  g.fillStyle='#2a164055';g.fillRect(0,Y,W,H-Y);
+  g.strokeStyle='#ffe9b066';g.lineWidth=2;for(let i=0;i<3;i++){const k=(t*.35+i/3)%1;g.globalAlpha=1-k;g.beginPath();g.ellipse(W/2,Y+(H-Y)*.55,k*W*.2,k*H*.05,0,0,7);g.stroke()}g.globalAlpha=1;
+  for(const l of lotus){const s=H*.022;dot(g,l.x,l.y+s*.5,s*1.8,s*.5,'#2f6b4a');for(let a=-2;a<=2;a++)dot(g,l.x+a*s*.5,l.y-(2-Math.abs(a))*s*.25,s*.35,s*.8,a%2?'#f590b8':'#ffc4da')}
+  for(const l of lamps){const y=((l.y-t*l.v)%1+1)%1*H,x=l.x+Math.sin(t+l.s)*10;g.shadowColor='#ffb347';g.shadowBlur=18;g.fillStyle='#ffc56b';g.fillRect(x-l.s*.7,y-l.s,l.s*1.4,l.s*2);g.shadowBlur=0}
+  if(t>8.5){g.globalAlpha=Math.min(1,(t-8.5)/2);g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.font=`italic ${H*.065}px serif`;g.fillText('Every light here was waiting for you',W/2,H*.8);g.font=`${H*.05}px serif`;g.fillText('Happy birthday 💖',W/2,H*.89);g.shadowBlur=0;g.globalAlpha=1}
+  requestAnimationFrame(frame)}
+ requestAnimationFrame(frame);return cv}
+let lake=null;const herFace=new Image();herFace.src=MEMORIES[1];
 let lastTick=0;
 const tick=()=>{if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),at=ac.currentTime;o.frequency.value=880;v.gain.setValueAtTime(.2,at);v.gain.exponentialRampToValueAtTime(.001,at+.25);o.connect(v).connect(ac.destination);o.start(at);o.stop(at+.3)};
 const finale=k=>{const next=k>=73?5:k>=56?4:k>=35?2:k>=23.5?3:0;
@@ -420,7 +457,7 @@ const finale=k=>{const next=k>=73?5:k>=56?4:k>=35?2:k>=23.5?3:0;
  moon2.visible=false;horizonMoon.visible=false;
  if(next===3)stroll(k);
  if(next===2){const boom=Math.floor((k-35.3)/.42);if(k>=35.3&&k<43.5&&boom!==lastBoom){lastBoom=boom;pop()}watch(k);drawFire(k-35);paintSky(k-35);const n=Math.floor((k-43)/2);if(n>said&&n<SKYWISH.length){said=n;const e=document.createElement('span');e.textContent=SKYWISH[n];$('skyshow').lastElementChild.append(e)}}
- if(next===4)ritual(k);
+ if(next===4){watch(k);horizonMoon.visible=false;if(!lake)lake=lakeShow(herFace)}else if(lake){lake.remove();lake=null}
  if(next===5){photo();horizonMoon.visible=false}
  $('snap').hidden=next!==5;if(next===5)$('msg').textContent=''};
 R.setAnimationLoop(ms=>{
@@ -519,5 +556,5 @@ if(cut){knife.visible=k>0&&k<2.6;knife.position.set(-.3,3.1-Math.abs(Math.sin(k*
  face.visible=cam.position.z>1.5&&z>1;
  cam.lookAt(look);
  finale(cut>0?t-cut:-99);
- R.render(scene,cam)});
+ if(!lake)R.render(scene,cam)});
 </script></body></html>
